@@ -46,7 +46,7 @@ Make 15 questions drawn only from the lesson, answers short enough for identific
 LESSON:
 ${text.slice(0, 30000)}`
   let lastErr = 'AI error'
-  for (const model of ['gemini-3.5-flash-lite']) {
+  for (const model of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
@@ -58,4 +58,25 @@ ${text.slice(0, 30000)}`
     try { return JSON.parse(raw) } catch { lastErr = 'AI returned bad JSON, try again' }
   }
   throw new Error(lastErr)
+}
+
+export async function askAI(prompt, apiKey) {
+  let lastError = 'AI did not return a story.'
+  for (const model of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 600 } }),
+    })
+    const result = await response.json()
+    if (!response.ok) {
+      lastError = result.error?.message || `AI request failed (${response.status}).`
+      if (response.status === 400 || response.status === 403) break
+      continue
+    }
+    const text = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
+    if (text) return text
+    lastError = 'AI returned an empty response.'
+  }
+  throw new Error(lastError)
 }

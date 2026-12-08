@@ -1,4 +1,4 @@
-// Sound effects are synthesized; menu and battle music use the supplied audio files.
+// All sounds are synthesized (no audio files needed). Swap in mp3s later if you want.
 let ctx = null, muted = localStorage.getItem('sq_mute') === '1', track = null
 const ac = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
 document.addEventListener('pointerdown', () => ctx && ctx.state === 'suspended' && ctx.resume())
